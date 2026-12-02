@@ -1,9 +1,52 @@
 'use strict';
 
+/* ==========================================================================
+   ЧИСТІ ФУНКЦІЇ БІЗНЕС-ЛОГІКИ ТА ВАЛІДАЦІЇ (Для модульного тестування)
+   ========================================================================== */
+const ALLOWED_SCREEN_STATES = ['content', 'loading', 'empty', 'error'];
+
+/**
+ * Перевіряє валідність пошукового запиту (чиста функція без DOM-залежностей).
+ */
+function validateSearchQuery(value, maxLength = 250) {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= maxLength;
+}
+
+/**
+ * Перевіряє, чи є назва стану екрана допустимою.
+ */
+function isValidScreenState(stateName) {
+  return typeof stateName === 'string' && ALLOWED_SCREEN_STATES.includes(stateName);
+}
+
+/**
+ * Фільтрує масив елементів каталогу за рядком запиту (чиста функція).
+ */
+function filterCatalogItems(items, rawQuery) {
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  if (typeof rawQuery !== 'string' || rawQuery.trim() === '') {
+    return [...items];
+  }
+  const query = rawQuery.trim().toLowerCase();
+  return items.filter((item) => {
+    return (
+      item.title.toLowerCase().includes(query) ||
+      item.tag.toLowerCase().includes(query) ||
+      item.description.toLowerCase().includes(query)
+    );
+  });
+}
+
+/* ==========================================================================
+   ІНІЦІАЛІЗАЦІЯ ДОДАТКУ
+   ========================================================================== */
 function initApp() {
-  /* ==========================================================================
-     1. ДАНІ КАТАЛОГУ
-     ========================================================================== */
   const INITIAL_ITEMS = [
     {
       id: 'MOD-01',
@@ -34,9 +77,9 @@ function initApp() {
   let catalogItems = [...INITIAL_ITEMS];
   let loadingTimerId = null;
 
-  /* ==========================================================================
-     2. ПЕРЕМИКАЧ ТЕМИ (Light / Dark Theme через [data-theme])
-     ========================================================================== */
+  /* --------------------------------------------------------------------------
+     Перемикач теми (Light / Dark Theme через [data-theme])
+     -------------------------------------------------------------------------- */
   const themeToggleBtn = document.getElementById('theme-toggle');
 
   themeToggleBtn.addEventListener('click', () => {
@@ -49,9 +92,9 @@ function initApp() {
     themeToggleBtn.setAttribute('aria-pressed', String(nextTheme === 'dark'));
   });
 
-  /* ==========================================================================
-     3. SPA-НАВІГАЦІЯ МІЖ КАТАЛОГОМ ТА UI-KIT
-     ========================================================================== */
+  /* --------------------------------------------------------------------------
+     SPA-навігація між Каталогом та UI-Kit
+     -------------------------------------------------------------------------- */
   const mainNav = document.getElementById('main-nav');
   const navLinks = document.querySelectorAll('.nav-link');
   const appViews = document.querySelectorAll('.app-view');
@@ -78,15 +121,18 @@ function initApp() {
     });
   });
 
-  /* ==========================================================================
-     4. КЕРУВАННЯ СТАНАМИ ЕКРАНА (renderState)
-     ========================================================================== */
+  /* --------------------------------------------------------------------------
+     Керування станами екрана (renderState) та картками
+     -------------------------------------------------------------------------- */
   const stateViews = document.querySelectorAll('.state-view');
   const stateButtons = document.querySelectorAll('[data-set-state]');
   const cardsContainer = document.getElementById('cards-container');
   const searchInput = document.getElementById('search-input');
+  const emptyStateMessage = document.getElementById('empty-state-message');
 
   function renderState(stateName) {
+    if (!isValidScreenState(stateName)) return;
+
     stateViews.forEach((block) => {
       block.classList.toggle('is-hidden', block.dataset.state !== stateName);
     });
@@ -96,10 +142,18 @@ function initApp() {
     });
   }
 
-  function renderCards(itemsToRender) {
+  function renderCards(itemsToRender, currentQuery = '') {
     cardsContainer.replaceChildren();
 
     if (itemsToRender.length === 0) {
+      const trimmedQuery = currentQuery.trim();
+      if (trimmedQuery.length > 0) {
+        // Безпечний вивід через textContent (захист від XSS-ін'єкцій)
+        emptyStateMessage.textContent = `За запитом «${trimmedQuery}» елементів не знайдено. Відновіть початковий набір даних.`;
+      } else {
+        emptyStateMessage.textContent =
+          'Усі елементи каталогу було видалено. Відновіть початковий набір даних.';
+      }
       renderState('empty');
       return;
     }
@@ -149,21 +203,14 @@ function initApp() {
   }
 
   function applyFilter() {
-    const query = searchInput.value.trim().toLowerCase();
-    const filtered = catalogItems.filter((item) => {
-      return (
-        item.title.toLowerCase().includes(query) ||
-        item.tag.toLowerCase().includes(query) ||
-        item.description.toLowerCase().includes(query)
-      );
-    });
-
-    renderCards(filtered);
+    const rawQuery = searchInput.value;
+    const filtered = filterCatalogItems(catalogItems, rawQuery);
+    renderCards(filtered, rawQuery);
   }
 
-  /* ==========================================================================
-     5. ІМІТАЦІЯ АСИНХРОННОГО ЗАВАНТАЖЕННЯ (setTimeout 1.6 c)
-     ========================================================================== */
+  /* --------------------------------------------------------------------------
+     Імітація асинхронного завантаження (setTimeout 1.6 c)
+     -------------------------------------------------------------------------- */
   function simulateAsyncLoad() {
     if (loadingTimerId !== null) {
       window.clearTimeout(loadingTimerId);
@@ -181,10 +228,9 @@ function initApp() {
     }, 1600);
   }
 
-  /* ==========================================================================
-     6. ОБРОБНИКИ ПОДІЙ
-     ========================================================================== */
-  // Кнопки ручного перемикання станів у State Switcher
+  /* --------------------------------------------------------------------------
+     Обробники подій
+     -------------------------------------------------------------------------- */
   stateButtons.forEach((button) => {
     button.addEventListener('click', () => {
       if (loadingTimerId !== null) {
@@ -197,17 +243,19 @@ function initApp() {
         if (catalogItems.length === 0) {
           catalogItems = [...INITIAL_ITEMS];
         }
-        renderCards(catalogItems);
+        renderCards(catalogItems, searchInput.value);
       } else {
+        if (targetState === 'empty') {
+          emptyStateMessage.textContent =
+            'За вашим запитом немає збігів або всі елементи каталогу було видалено. Відновіть початковий набір даних.';
+        }
         renderState(targetState);
       }
     });
   });
 
-  // Пошук у реальному часі (при відсутності збігів переходить у стан empty)
   searchInput.addEventListener('input', applyFilter);
 
-  // Видалення картки (при видаленні всіх елементів переходить у стан empty)
   cardsContainer.addEventListener('click', (event) => {
     const deleteBtn = event.target.closest('[data-delete-id]');
     if (!deleteBtn) return;
@@ -217,18 +265,15 @@ function initApp() {
     applyFilter();
   });
 
-  // Кнопка відновлення початкового списку на екрані Empty State
   document.getElementById('btn-reset-empty').addEventListener('click', () => {
     catalogItems = [...INITIAL_ITEMS];
     searchInput.value = '';
     renderCards(catalogItems);
   });
 
-  // Кнопки «Оновити» та «Повторити спробу» (перехід loading -> content)
   document.getElementById('btn-refresh').addEventListener('click', simulateAsyncLoad);
   document.getElementById('btn-retry-error').addEventListener('click', simulateAsyncLoad);
 
-  // Початкова ініціалізація екрана
   renderCards(catalogItems);
 }
 

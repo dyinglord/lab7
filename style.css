@@ -621,3 +621,23 @@ body {
   color: var(--text-muted);
   font-size: var(--font-size-xs);
 }
+/* ============================================================================
+   Доповнення для Практичної роботи №7 (Захист верстки та навігація Tab)
+   ============================================================================ */
+.nav-link:focus-visible {
+  outline: var(--border-width-thick) solid var(--focus-ring-color);
+  outline-offset: var(--border-width-thick);
+}
+
+.card__title,
+.card__text,
+.status-panel__desc {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 420px) {
+  .search-box {
+    min-width: 100%;
+  }
+}
