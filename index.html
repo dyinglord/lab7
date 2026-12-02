@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Практична робота №6 — Screen States та Дизайн-токени</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-layout">
+      <div class="brand">
+        <span class="brand__badge">UI & Tokens</span>
+        <h1 class="brand__title">DesignSystem Lab</h1>
+      </div>
+
+      <nav aria-label="Головна навігація" id="main-nav">
+        <ul class="nav-list">
+          <li>
+            <a href="#catalog-view" class="nav-link is-active" data-view="catalog-view" aria-current="page">
+              Каталог (Screen States)
+            </a>
+          </li>
+          <li>
+            <a href="#uikit-view" class="nav-link" data-view="uikit-view">
+              UI-Kit / Дизайн-система
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <button type="button" class="btn btn--secondary" id="theme-toggle" aria-pressed="false">
+        Темна тема
+      </button>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- ======================================================================
+         РОЗДІЛ 1: БАЗОВИЙ РІВЕНЬ (Моделювання 4 станів екрана)
+         ====================================================================== -->
+    <section id="catalog-view" class="app-view">
+      <div class="section-header">
+        <h2>Каталог модулів інтерфейсу</h2>
+        <p class="section-subtitle">
+          Перевірка життєвого циклу екрана: завантаження, відображення даних, порожній стан та помилка.
+        </p>
+      </div>
+
+      <!-- Панель фільтрації та тестування станів (State Switcher) -->
+      <div class="controls-bar">
+        <div class="search-box form-field">
+          <label for="search-input" class="form-label">Пошук за назвою або тегом</label>
+          <input
+            type="search"
+            id="search-input"
+            class="form-input"
+            placeholder="Введіть запит (напр. Token або неіснуюче слово)..."
+          >
+        </div>
+
+        <div class="state-switcher" role="group" aria-label="Панель керування станами екрана">
+          <span class="state-switcher__label">Стани екрана:</span>
+          <button type="button" class="btn btn--secondary is-active" data-set-state="content">Дані</button>
+          <button type="button" class="btn btn--secondary" data-set-state="loading">Завантаження</button>
+          <button type="button" class="btn btn--secondary" data-set-state="empty">Порожній</button>
+          <button type="button" class="btn btn--secondary" data-set-state="error">Помилка</button>
+          <button type="button" class="btn btn--primary" id="btn-refresh">Оновити</button>
+        </div>
+      </div>
+
+      <!-- СТАН 1: Loading State (Skeleton Screen) -->
+      <div class="state-view is-hidden" data-state="loading" aria-busy="true" aria-label="Завантаження даних">
+        <div class="cards-grid">
+          <div class="card">
+            <div>
+              <div class="skeleton-box skeleton-title"></div>
+              <div class="skeleton-box skeleton-line"></div>
+              <div class="skeleton-box skeleton-line skeleton-line--short"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div>
+              <div class="skeleton-box skeleton-title"></div>
+              <div class="skeleton-box skeleton-line"></div>
+              <div class="skeleton-box skeleton-line skeleton-line--short"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div>
+              <div class="skeleton-box skeleton-title"></div>
+              <div class="skeleton-box skeleton-line"></div>
+              <div class="skeleton-box skeleton-line skeleton-line--short"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div>
+              <div class="skeleton-box skeleton-title"></div>
+              <div class="skeleton-box skeleton-line"></div>
+              <div class="skeleton-box skeleton-line skeleton-line--short"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- СТАН 2: Content / Populated State -->
+      <div class="state-view" data-state="content">
+        <div class="cards-grid" id="cards-container"></div>
+      </div>
+
+      <!-- СТАН 3: Empty State -->
+      <div class="state-view is-hidden" data-state="empty">
+        <div class="status-panel">
+          <svg class="status-panel__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            <line x1="8" y1="11" x2="14" y2="11"></line>
+          </svg>
+          <h3 class="status-panel__title">Елементів не знайдено</h3>
+          <p class="status-panel__desc">
+            За вашим запитом немає збігів або всі елементи каталогу було видалено. Відновіть початковий набір даних.
+          </p>
+          <button type="button" class="btn btn--primary" id="btn-reset-empty">
+            Скинути фільтри та відновити список
+          </button>
+        </div>
+      </div>
+
+      <!-- СТАН 4: Error State -->
+      <div class="state-view is-hidden" data-state="error" role="alert">
+        <div class="status-panel status-panel--error">
+          <svg class="status-panel__icon status-panel__icon--error" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span class="status-panel__code">ERR_DATA_FETCH_503</span>
+          <h3 class="status-panel__title">Не вдалося завантажити дані</h3>
+          <p class="status-panel__desc">
+            Сервер тимчасово недоступний або перевищено час очікування відповіді. Спробуйте виконати повторний запит.
+          </p>
+          <button type="button" class="btn btn--danger" id="btn-retry-error">
+            Повторити спробу
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         РОЗДІЛ 2: АЛЬТЕРНАТИВНИЙ РІВЕНЬ (UI-Kit Showcase на базі токенів)
+         ====================================================================== -->
+    <section id="uikit-view" class="app-view is-hidden">
+      <div class="section-header">
+        <h2>UI-Kit / Бібліотека компонентів</h2>
+        <p class="section-subtitle">
+          Компоненти побудовано виключно на семантичних та компонентних токенах (<code>tokens.css</code>). Перемкніть тему в шапці для перевірки реактивності.
+        </p>
+      </div>
+
+      <div class="uikit-grid">
+        <!-- Блок 1: Кнопки -->
+        <article class="uikit-block">
+          <h3 class="uikit-block__title">1. Кнопки (Primary, Secondary, Danger та стани)</h3>
+          <div class="uikit-row">
+            <button type="button" class="btn btn--primary">Primary Default</button>
+            <button type="button" class="btn btn--primary" disabled>Primary Disabled</button>
+
+            <button type="button" class="btn btn--secondary">Secondary Default</button>
+            <button type="button" class="btn btn--secondary" disabled>Secondary Disabled</button>
+
+            <button type="button" class="btn btn--danger">Danger Default</button>
+            <button type="button" class="btn btn--danger" disabled>Danger Disabled</button>
+          </div>
+        </article>
+
+        <!-- Блок 2: Поля введення -->
+        <article class="uikit-block">
+          <h3 class="uikit-block__title">2. Поля форми (Default, Focus, Disabled, Error)</h3>
+          <div class="uikit-form-grid">
+            <div class="form-field">
+              <label for="uikit-input-default" class="form-label">Стандартне поле (Default / Focus)</label>
+              <input type="text" id="uikit-input-default" class="form-input" placeholder="Введіть значення...">
+            </div>
+
+            <div class="form-field">
+              <label for="uikit-input-disabled" class="form-label">Неактивне поле (Disabled)</label>
+              <input type="text" id="uikit-input-disabled" class="form-input" value="Заблоковане значення" disabled>
+            </div>
+
+            <div class="form-field">
+              <label for="uikit-input-error" class="form-label">Поле з помилкою (Validation Error)</label>
+              <input
+                type="email"
+                id="uikit-input-error"
+                class="form-input form-input--error"
+                value="invalid-email@"
+                aria-invalid="true"
+                aria-describedby="uikit-error-text"
+              >
+              <p id="uikit-error-text" class="form-error-msg">Некоректний формат електронної адреси.</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Блок 3: Уніфікована картка -->
+        <article class="uikit-block">
+          <h3 class="uikit-block__title">3. Уніфікована картка контенту (Card Component)</h3>
+          <div class="cards-grid">
+            <article class="card">
+              <div>
+                <span class="card__tag">Component Token</span>
+                <h4 class="card__title">Картка на базі --card-* токенів</h4>
+                <p class="card__text">
+                  Фон, рамка, внутрішні відступи та тінь цієї картки автоматично адаптуються під світлу та темну теми через семантичні токени.
+                </p>
+              </div>
+              <div class="card__footer">
+                <span class="card__meta">v1.0.0 • Active</span>
+                <button type="button" class="btn btn--secondary">Детальніше</button>
+              </div>
+            </article>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Практична робота №6 • Screen States та трирівневі дизайн-токени (Vanilla JS & CSS Custom Properties)</p>
+    </div>
+  </footer>
+</body>
+</html>
